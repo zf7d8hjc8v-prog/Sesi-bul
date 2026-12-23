@@ -20,7 +20,7 @@ button{font:inherit;border:0;border-radius:12px;padding:1rem;background:var(--ca
 <div id="opts"></div>
 <p id="msg" aria-live="polite"></p>
 <button id="next" hidden>Sıradaki soru</button>
-<small>Sesler: FluidR3 GM (CC BY 3.0), B. Gleitzman derlemesi</small>
+<small>Sesler: MusyngKite (CC BY-SA 3.0), B. Gleitzman derlemesi</small>
 </main>
 <script>
 var MIDI={Soundfont:{}};
@@ -30,7 +30,7 @@ const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
 const LOW={contrabass:2,electric_bass_finger:2,tuba:2,timpani:2,cello:3,bassoon:3,trombone:3,baritone_sax:3,piccolo:5,glockenspiel:5};
 let ac,deck,q,right,wrong,answer,done,cache={},playing=[];
 function load(id){return cache[id]||(cache[id]=new Promise((ok,no)=>{const s=document.createElement("script");
-s.src=`https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/${id}-mp3.js`;
+s.src=`https://gleitz.github.io/midi-js-soundfonts/MusyngKite/${id}-mp3.js`;
 s.onload=()=>ok(MIDI.Soundfont[id]);s.onerror=()=>{delete cache[id];s.remove();no()};document.head.append(s)}))}
 async function play(){
 ac=ac||new (window.AudioContext||window.webkitAudioContext)();
@@ -41,8 +41,8 @@ const bufs=await Promise.all(["C","E","G"].map(n=>{const bin=atob(font[n+o].spli
 return ac.decodeAudioData(Uint8Array.from(bin,c=>c.charCodeAt(0)).buffer)}));
 if(asked!==q)return;
 playing.forEach(s=>s.stop());
-playing=bufs.map((b,i)=>{const s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime+i*.6;s.buffer=b;s.connect(g).connect(ac.destination);
-g.gain.setValueAtTime(1,t);g.gain.setTargetAtTime(0,t+(i<2?.55:1.4),.1);s.start(t);s.stop(t+2);return s});
+playing=bufs.map((b,i)=>{const s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime+i*.9;s.buffer=b;s.connect(g).connect(ac.destination);
+g.gain.setValueAtTime(1,t);g.gain.setTargetAtTime(0,t+(i<2?.85:2),.15);s.start(t);s.stop(t+3);return s});
 if(!done)$("msg").textContent="Hangi enstrüman?"}
 catch(e){$("msg").textContent="Ses yüklenemedi. İnterneti kontrol edip tekrar dokun."}}
 const status=()=>$("score").textContent=`Soru ${q}/20 · Doğru ${right} · Can ${"♥".repeat(3-wrong)}`;
