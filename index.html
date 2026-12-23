@@ -20,7 +20,7 @@ button{font:inherit;border:0;border-radius:12px;padding:1rem;background:var(--ca
 <div id="opts"></div>
 <p id="msg" aria-live="polite"></p>
 <button id="next" hidden>Sıradaki soru</button>
-<small>Sesler: MusyngKite (CC BY-SA 3.0), B. Gleitzman derlemesi</small>
+<small>Sesler: MusyngKite (CC BY-SA 3.0), B. Gleitzman derlemesi · Türk Marşı sürümü</small>
 </main>
 <script>
 var MIDI={Soundfont:{}};
@@ -37,12 +37,13 @@ ac=ac||new (window.AudioContext||window.webkitAudioContext)();
 if(navigator.audioSession)navigator.audioSession.type="playback";ac.resume();
 const id=answer[0],asked=q;$("msg").textContent="Ses yükleniyor…";
 try{const font=await load(id),o=LOW[id]||4;
-const bufs=await Promise.all(["C","E","G"].map(n=>{const bin=atob(font[n+o].split(",")[1]);
-return ac.decodeAudioData(Uint8Array.from(bin,c=>c.charCodeAt(0)).buffer)}));
+const notes="B4 A4 Ab4 A4 C5:2 -:2 D5 C5 B4 C5 E5:2 -:2 F5 E5 Eb5 E5 B5 A5 Ab5 A5 B5 A5 Ab5 A5 C6:4 A5:2 C6:2".split(" ").map(x=>x.split(":"));
+const bufs={};await Promise.all(notes.filter(n=>n[0]!=="-").map(async([n])=>{const bin=atob(font[n.slice(0,-1)+(+n.slice(-1)+o-4)].split(",")[1]);
+bufs[n]=await ac.decodeAudioData(Uint8Array.from(bin,c=>c.charCodeAt(0)).buffer)}));
 if(asked!==q)return;
-playing.forEach(s=>s.stop());
-playing=bufs.map((b,i)=>{const s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime+i*.9;s.buffer=b;s.connect(g).connect(ac.destination);
-g.gain.setValueAtTime(1,t);g.gain.setTargetAtTime(0,t+(i<2?.85:2),.15);s.start(t);s.stop(t+3);return s});
+playing.forEach(s=>s.stop());playing=[];let t=ac.currentTime+.05;
+for(const[n,len=1]of notes){const d=len*.13;if(n!=="-"){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=bufs[n];s.connect(g).connect(ac.destination);
+g.gain.setValueAtTime(1,t);g.gain.setTargetAtTime(0,t+d,.08);s.start(t);s.stop(t+d+.5);playing.push(s)}t+=d}
 if(!done)$("msg").textContent="Hangi enstrüman?"}
 catch(e){$("msg").textContent="Ses yüklenemedi. İnterneti kontrol edip tekrar dokun."}}
 const status=()=>$("score").textContent=`Soru ${q}/20 · Doğru ${right} · Can ${"♥".repeat(3-wrong)}`;
