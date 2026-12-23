@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sesi Bul</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef3f1;--ink:#14302e;--card:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#10211f;--ink:#e6f0ed;--card:#1b3330}}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px system-ui,sans-serif;text-align:center}
+main{max-width:34rem;margin:auto;padding:1.5rem 1rem}
+h1{font:700 2.6rem Georgia,serif;margin:0}
+button{font:inherit;border:0;border-radius:12px;padding:1rem;background:var(--card);color:var(--ink)}
+#play{width:11rem;height:11rem;border-radius:50%;background:#8a2f4f;color:#fff;font-size:1.3rem;margin:1rem}
+#opts{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+#opts .ok{background:#1f7a45;color:#fff}#opts .no{background:#b3261e;color:#fff}
+#msg{min-height:3rem}small{display:block;margin-top:2rem;opacity:.7}
+</style></head><body><main>
+<h1>Sesi Bul</h1>
+<p id="score"></p>
+<button id="play">Sesi dinle</button>
+<div id="opts"></div>
+<p id="msg" aria-live="polite"></p>
+<button id="next" hidden>Sıradaki soru</button>
+<small>Sesler: FluidR3 GM (CC BY 3.0), B. Gleitzman derlemesi</small>
+</main>
+<script>
+var MIDI={Soundfont:{}};
+const LIST=`acoustic_grand_piano:Piyano,harpsichord:Klavsen,celesta:Çelesta,glockenspiel:Glockenspiel,music_box:Müzik kutusu,vibraphone:Vibrafon,marimba:Marimba,xylophone:Ksilofon,tubular_bells:Boru çanlar,dulcimer:Santur (dulcimer),church_organ:Kilise orgu,accordion:Akordeon,harmonica:Armonika,tango_accordion:Bandoneon,acoustic_guitar_nylon:Klasik gitar,acoustic_guitar_steel:Akustik gitar,distortion_guitar:Distortion gitar,electric_bass_finger:Bas gitar,violin:Keman,viola:Viyola,cello:Çello,contrabass:Kontrbas,orchestral_harp:Arp,timpani:Timpani,trumpet:Trompet,trombone:Trombon,tuba:Tuba,french_horn:Korno,soprano_sax:Soprano saksafon,alto_sax:Alto saksafon,tenor_sax:Tenor saksafon,baritone_sax:Bariton saksafon,oboe:Obua,english_horn:İngiliz kornosu,bassoon:Fagot,clarinet:Klarnet,piccolo:Pikolo,flute:Flüt,recorder:Blok flüt,pan_flute:Pan flüt,shakuhachi:Şakuhaçi,ocarina:Okarina,sitar:Sitar,banjo:Banjo,shamisen:Şamisen,koto:Koto,kalimba:Kalimba,bagpipe:Gayda,shanai:Şehnai,steel_drums:Çelik davul`.split(",").map(s=>s.split(":"));
+const $=id=>document.getElementById(id);
+const mix=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+const LOW={contrabass:2,electric_bass_finger:2,tuba:2,timpani:2,cello:3,bassoon:3,trombone:3,baritone_sax:3,piccolo:5,glockenspiel:5};
+let ac,deck,q,right,wrong,answer,done,cache={},playing=[];
+function load(id){return cache[id]||(cache[id]=new Promise((ok,no)=>{const s=document.createElement("script");
+s.src=`https://gleitz.github.io/midi-js-soundfonts/FluidR3_GM/${id}-mp3.js`;
+s.onload=()=>ok(MIDI.Soundfont[id]);s.onerror=()=>{delete cache[id];s.remove();no()};document.head.append(s)}))}
+async function play(){
+ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+if(navigator.audioSession)navigator.audioSession.type="playback";ac.resume();
+const id=answer[0],asked=q;$("msg").textContent="Ses yükleniyor…";
+try{const font=await load(id),o=LOW[id]||4;
+const bufs=await Promise.all(["C","E","G"].map(n=>{const bin=atob(font[n+o].split(",")[1]);
+return ac.decodeAudioData(Uint8Array.from(bin,c=>c.charCodeAt(0)).buffer)}));
+if(asked!==q)return;
+playing.forEach(s=>s.stop());
+playing=bufs.map((b,i)=>{const s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime+i*.6;s.buffer=b;s.connect(g).connect(ac.destination);
+g.gain.setValueAtTime(1,t);g.gain.setTargetAtTime(0,t+(i<2?.55:1.4),.1);s.start(t);s.stop(t+2);return s});
+if(!done)$("msg").textContent="Hangi enstrüman?"}
+catch(e){$("msg").textContent="Ses yüklenemedi. İnterneti kontrol edip tekrar dokun."}}
+const status=()=>$("score").textContent=`Soru ${q}/20 · Doğru ${right} · Can ${"♥".repeat(3-wrong)}`;
+function round(){done=false;answer=deck[q++];
+const others=mix(LIST.filter(x=>x!==answer)).slice(0,3);
+$("opts").replaceChildren(...mix([answer,...others]).map(x=>{const b=document.createElement("button");b.textContent=x[1];b.onclick=()=>pick(b,x);return b}));
+playing.forEach(s=>s.stop());playing=[];
+$("next").hidden=true;$("play").hidden=false;$("msg").textContent="Sesi dinle, sonra seç.";status()}
+function pick(b,x){if(done)return;if(!ac){$("msg").textContent="Önce sesi dinle.";return}
+done=true;const ok=x===answer;ok?right++:wrong++;b.className=ok?"ok":"no";
+[...$("opts").children].find(c=>c.textContent===answer[1]).className="ok";
+const end=wrong===3||q===20;
+$("msg").textContent=(ok?"Bildin!":`Bu ses: ${answer[1]}.`)+(end?` Oyun bitti: ${right} doğru.`:"");
+$("next").textContent=end?"Yeniden oyna":"Sıradaki soru";$("next").hidden=false;status()}
+function start(){deck=mix(LIST).slice(0,20);q=right=wrong=0;round()}
+$("play").onclick=play;
+$("next").onclick=()=>wrong===3||q===20?start():round();
+start();
+</script></body></html>
